@@ -1,1 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoCode — Learn Roblox Lua</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #FF4757;
+    --orange: #FF6B35;
+    --yellow: #FFD23F;
+    --green: #06D6A0;
+    --blue: #118AB2;
+    --purple: #7B2FBE;
+    --dark: #0D0D1A;
+    --dark2: #13132B;
+    --dark3: #1A1A35;
+    --card: #1E1E3F;
+    --card2: #252550;
+    --text: #F0F0FF;
+    --muted: #8888BB;
+    --border: #2E2E60;
+  }
 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG stars */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 15%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 55%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 90%, rgba(255,255,255,0.15) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 10%, rgba(255,255,255,0.2) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* === LAYOUT === */
+  .app { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+  /* === SIDEBAR === */
+  .sidebar {
+    width: 280px;
+    background: var(--dark2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: 28px;
+    background: linear-gradient(135deg, var(--orange), var(--yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 1px;
+  }
+
+  .logo-sub { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+  /* XP Bar */
+  .xp-bar-wrap { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .xp-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .xp-label { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .xp-val { font-size: 13px; font-weight: 800; color: var(--yellow); }
+  .xp-track { background: var(--dark3); border-radius: 99px; height: 8px; overflow: hidden; }
+  .xp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--orange), var(--yellow)); width: 0%; transition: width 0.8s cubic-bezier(.34,1.56,.64,1); }
+
+  /* Streak */
+  .streak { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+  .streak-icon { font-size: 20px; }
+  .streak-count { font-size: 18px; font-weight: 900; color: var(--orange); }
+  .streak-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+  /* Nav */
+  .nav-section { padding: 16px 20px 8px; }
+  .nav-section-label { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 12px; margin-bottom: 4px;
+    cursor: pointer; transition: all 0.2s; font-weight: 700; font-size: 14px;
+    color: var(--muted);
+  }
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-item.active { background: linear-gradient(135deg, rgba(255,107,53,0.2), rgba(123,47,190,0.2)); color: var(--text); border: 1px solid rgba(255,107,53,0.3); }
+  .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+
+  /* Courses in sidebar */
+  .course-list { padding: 8px 12px 20px; }
+  .course-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 12px; margin-bottom: 6px;
+    cursor: pointer; transition: all 0.2s; font-size: 13px; font-weight: 700;
+    color: var(--muted); border: 1px solid transparent;
+  }
+  .course-item:hover { background: var(--card); color: var(--text); }
+  .course-item.active { background: var(--card); color: var(--text); border-color: var(--border); }
+  .course-item.locked { opacity: 0.4; cursor: not-allowed; }
+  .course-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .course-progress-text { margin-left: auto; font-size: 11px; color: var(--muted); }
+
+  /* === MAIN CONTENT === */
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* === SCREENS === */
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  /* HOME SCREEN */
+  .home-hero {
+    padding: 48px 48px 32px;
+    background: linear-gradient(135deg, rgba(255,107,53,0.1) 0%, rgba(123,47,190,0.1) 100%);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .home-hero::before {
+    content: '🎮';
+    position: absolute; right: 60px; top: 20px;
+    font-size: 80px; opacity: 0.15; transform: rotate(-15deg);
+  }
+  .home-greeting { font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+  .home-title { font-family: 'Fredoka One', cursive; font-size: 42px; line-height: 1.1; margin-bottom: 12px; }
+  .home-title span { background: linear-gradient(135deg, var(--orange), var(--yellow)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .home-sub { font-size: 16px; color: var(--muted); font-weight: 600; max-width: 480px; line-height: 1.5; }
+
+  .stats-row { display: flex; gap: 16px; padding: 24px 48px; border-bottom: 1px solid var(--border); }
+  .stat-card { background: var(--card); border-radius: 16px; padding: 16px 24px; border: 1px solid var(--border); flex: 1; }
+  .stat-num { font-family: 'Fredoka One', cursive; font-size: 32px; color: var(--yellow); }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  .section-title { font-family: 'Fredoka One', cursive; font-size: 22px; color: var(--text); margin-bottom: 16px; }
+
+  .courses-grid { padding: 32px 48px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+
+  .course-card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .course-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    border-radius: 20px 20px 0 0;
+  }
+  .course-card.c1::before { background: linear-gradient(90deg, var(--green), var(--blue)); }
+  .course-card.c2::before { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+  .course-card.c3::before { background: linear-gradient(90deg, var(--orange), var(--red)); }
+  .course-card.c4::before { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
+  .course-card.c5::before { background: linear-gradient(90deg, var(--purple), var(--red)); }
+  .course-card.locked-card { opacity: 0.5; cursor: not-allowed; }
+  .course-card:not(.locked-card):hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); border-color: rgba(255,107,53,0.3); }
+
+  .course-emoji { font-size: 36px; margin-bottom: 12px; }
+  .course-name { font-family: 'Fredoka One', cursive; font-size: 18px; margin-bottom: 6px; }
+  .course-desc { font-size: 13px; color: var(--muted); font-weight: 600; line-height: 1.4; margin-bottom: 16px; }
+  .course-meta { display: flex; align-items: center; justify-content: space-between; }
+  .course-lessons { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .course-badge { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+  .badge-free { background: rgba(6,214,160,0.2); color: var(--green); }
+  .badge-locked { background: rgba(136,136,187,0.2); color: var(--muted); }
+
+  /* Progress bar in card */
+  .card-progress { margin-top: 12px; }
+  .card-progress-bar { background: var(--dark3); border-radius: 99px; height: 5px; overflow: hidden; margin-top: 6px; }
+  .card-progress-fill { height: 100%; border-radius: 99px; transition: width 1s ease; }
+  .c1 .card-progress-fill { background: linear-gradient(90deg, var(--green), var(--blue)); }
+  .c2 .card-progress-fill { background: linear-gradient(90deg, var(--blue), var(--purple)); }
+  .c3 .card-progress-fill { background: linear-gradient(90deg, var(--orange), var(--red)); }
+
+  /* === LESSON SCREEN === */
+  .lesson-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 20px 40px; border-bottom: 1px solid var(--border);
+    background: var(--dark2);
+  }
+  .back-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 14px; cursor: pointer;
+    font-size: 13px; font-weight: 800; color: var(--muted);
+    transition: all 0.2s;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--orange); }
+
+  .lesson-progress-track { flex: 1; background: var(--dark3); border-radius: 99px; height: 10px; overflow: hidden; }
+  .lesson-progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--yellow)); border-radius: 99px; transition: width 0.5s ease; }
+  .lesson-step-count { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+
+  .lesson-body { flex: 1; display: flex; align-items: stretch; overflow: hidden; }
+
+  /* Lesson content panel */
+  .lesson-panel {
+    flex: 1; padding: 40px 48px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 24px;
+  }
+
+  .lesson-type-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+  }
+  .type-learn { background: rgba(17,138,178,0.2); color: var(--blue); }
+  .type-code { background: rgba(255,107,53,0.2); color: var(--orange); }
+  .type-quiz { background: rgba(123,47,190,0.2); color: #AA6FF0; }
+
+  .lesson-title-big { font-family: 'Fredoka One', cursive; font-size: 32px; line-height: 1.2; }
+
+  .lesson-text { font-size: 16px; line-height: 1.7; color: #C8C8EE; font-weight: 600; }
+  .lesson-text strong { color: var(--text); }
+  .lesson-text code { font-family: 'JetBrains Mono', monospace; background: var(--dark3); padding: 2px 7px; border-radius: 6px; font-size: 14px; color: var(--orange); }
+
+  /* Code block */
+  .code-block {
+    background: #0A0A1A;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--dark3); border-bottom: 1px solid var(--border);
+  }
+  .code-lang { font-size: 12px; font-weight: 800; color: var(--orange); text-transform: uppercase; letter-spacing: 1px; }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #FF5F57; } .dot-y { background: #FEBC2E; } .dot-g { background: #28C840; }
+  .code-content { padding: 20px; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.7; overflow-x: auto; }
+  .kw { color: #C792EA; font-weight: 600; }
+  .fn { color: #82AAFF; }
+  .str { color: #C3E88D; }
+  .num { color: #F78C6C; }
+  .cm { color: #546E7A; font-style: italic; }
+  .prop { color: var(--yellow); }
+  .var { color: #F07178; }
+
+  /* Interactive fill-in */
+  .fill-area { background: var(--card2); border-radius: 16px; padding: 24px; border: 1px solid var(--border); }
+  .fill-prompt { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+  .fill-code {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.8;
+    background: #0A0A1A; padding: 16px; border-radius: 12px; border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .fill-blank {
+    display: inline-block;
+    border-bottom: 2px solid var(--orange);
+    min-width: 80px; padding: 2px 8px;
+    background: rgba(255,107,53,0.1);
+    border-radius: 4px; cursor: pointer;
+    transition: all 0.2s; color: var(--orange); font-weight: 700;
+    outline: none;
+  }
+  .fill-blank:focus { border-color: var(--yellow); background: rgba(255,210,63,0.1); }
+
+  /* Options */
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .option-btn {
+    padding: 14px 16px; border-radius: 14px;
+    border: 2px solid var(--border); background: var(--card);
+    cursor: pointer; font-family: 'Nunito', sans-serif;
+    font-size: 14px; font-weight: 700; color: var(--text);
+    transition: all 0.2s; text-align: left;
+  }
+  .option-btn:hover { border-color: var(--blue); background: rgba(17,138,178,0.1); }
+  .option-btn.correct { border-color: var(--green); background: rgba(6,214,160,0.15); color: var(--green); }
+  .option-btn.wrong { border-color: var(--red); background: rgba(255,71,87,0.15); color: var(--red); }
+  .option-btn.disabled { pointer-events: none; }
+
+  /* Result feedback */
+  .feedback {
+    padding: 16px 20px; border-radius: 14px; margin-top: 16px;
+    font-weight: 700; font-size: 15px; display: none; align-items: center; gap: 10px;
+  }
+  .feedback.show { display: flex; }
+  .feedback.success { background: rgba(6,214,160,0.15); border: 1px solid rgba(6,214,160,0.3); color: var(--green); }
+  .feedback.error { background: rgba(255,71,87,0.15); border: 1px solid rgba(255,71,87,0.3); color: var(--red); }
+
+  /* CTA Button */
+  .cta-btn {
+    padding: 16px 32px; border-radius: 14px; font-size: 16px;
+    font-weight: 800; font-family: 'Nunito', sans-serif;
+    cursor: pointer; border: none; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--orange), #FF8C00);
+    color: white; box-shadow: 0 4px 20px rgba(255,107,53,0.4);
+    align-self: flex-start;
+  }
+  .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,53,0.5); }
+  .cta-btn:active { transform: translateY(0); }
+  .cta-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Celebration */
+  .celebrate {
+    position: fixed; inset: 0; z-index: 999;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(13,13,26,0.85); backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .celebrate.show { opacity: 1; pointer-events: all; }
+  .celebrate-card {
+    background: var(--card); border-radius: 28px; padding: 48px;
+    border: 1px solid var(--border); text-align: center; max-width: 380px;
+    transform: scale(0.8); transition: transform 0.4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .celebrate.show .celebrate-card { transform: scale(1); }
+  .celebrate-emoji { font-size: 72px; margin-bottom: 16px; display: block; }
+  .celebrate-title { font-family: 'Fredoka One', cursive; font-size: 32px; margin-bottom: 8px; color: var(--yellow); }
+  .celebrate-sub { font-size: 15px; color: var(--muted); font-weight: 600; margin-bottom: 24px; }
+  .celebrate-xp { font-size: 24px; font-weight: 900; color: var(--orange); margin-bottom: 24px; }
+
+  /* Tip box */
+  .tip-box {
+    background: rgba(17,138,178,0.1); border: 1px solid rgba(17,138,178,0.3);
+    border-radius: 14px; padding: 16px 20px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .tip-icon { font-size: 20px; margin-top: 2px; }
+  .tip-text { font-size: 14px; color: #A8D8EA; font-weight: 600; line-height: 1.5; }
+
+  /* Right panel — lesson list */
+  .lesson-list-panel {
+    width: 260px; background: var(--dark2); border-left: 1px solid var(--border);
+    padding: 24px 16px; overflow-y: auto; flex-shrink: 0;
+  }
+  .lesson-list-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 12px; padding: 0 8px; }
+  .lesson-list-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 10px; border-radius: 10px; margin-bottom: 4px;
+    cursor: pointer; font-size: 13px; font-weight: 700; color: var(--muted);
+    transition: all 0.2s;
+  }
+  .lesson-list-item:hover { background: var(--card); color: var(--text); }
+  .lesson-list-item.active { background: rgba(255,107,53,0.15); color: var(--text); border: 1px solid rgba(255,107,53,0.3); }
+  .lesson-list-item.done { color: var(--green); }
+  .lesson-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; flex-shrink: 0; background: var(--dark3); }
+  .lesson-list-item.done .lesson-num { background: rgba(6,214,160,0.2); color: var(--green); }
+  .lesson-list-item.active .lesson-num { background: var(--orange); color: white; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* Animations */
+  @keyframes pop { 0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .slide-up { animation: slideUp 0.4s ease forwards; }
+
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px; border-radius: 2px;
+    top: -10px; animation: fall linear forwards;
+    z-index: 9999; pointer-events: none;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Intro hero on lesson list */
+  .course-hero {
+    padding: 40px 48px 32px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(6,214,160,0.08), rgba(17,138,178,0.08));
+  }
+  .course-hero-emoji { font-size: 48px; margin-bottom: 12px; }
+  .course-hero-name { font-family: 'Fredoka One', cursive; font-size: 30px; margin-bottom: 8px; }
+  .course-hero-desc { font-size: 15px; color: var(--muted); font-weight: 600; line-height: 1.5; max-width: 500px; }
+  .start-btn {
+    margin-top: 20px; padding: 14px 28px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    color: white; font-weight: 800; font-size: 15px; border: none;
+    cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(6,214,160,0.3);
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(6,214,160,0.4); }
+
+  .lessons-list-full { padding: 24px 48px; }
+  .lesson-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px 20px; border-radius: 14px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .lesson-row:hover { border-color: var(--orange); transform: translateX(4px); }
+  .lesson-row.done-row { border-color: rgba(6,214,160,0.2); }
+  .lesson-row-num { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; background: var(--dark3); color: var(--muted); flex-shrink: 0; }
+  .lesson-row.done-row .lesson-row-num { background: rgba(6,214,160,0.2); color: var(--green); }
+  .lesson-row-info { flex: 1; }
+  .lesson-row-name { font-size: 15px; font-weight: 800; margin-bottom: 3px; }
+  .lesson-row-type { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .lesson-row-xp { font-size: 13px; font-weight: 800; color: var(--yellow); }
+
+  /* Mobile responsive */
+  @media (max-width: 900px) {
+    .sidebar { width: 70px; }
+    .logo-text, .logo-sub, .xp-bar-wrap, .streak-label, .streak-count, .nav-item span, .course-list, .nav-section-label { display: none; }
+    .streak-icon { margin: 0 auto; }
+    .streak { justify-content: center; }
+    .nav-item { justify-content: center; }
+    .nav-icon { width: auto; }
+    .lesson-list-panel { width: 200px; }
+    .home-hero, .courses-grid, .stats-row { padding-left: 24px; padding-right: 24px; }
+    .lesson-panel { padding: 24px; }
+    .options-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-text">🎮 RoCode</div>
+      <div class="logo-sub">Learn Roblox Lua</div>
+    </div>
+
+    <div class="xp-bar-wrap">
+      <div class="xp-row">
+        <span class="xp-label">⭐ XP</span>
+        <span class="xp-val" id="xpVal">0 / 200</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+    </div>
+
+    <div class="streak">
+      <span class="streak-icon">🔥</span>
+      <span class="streak-count" id="streakCount">1</span>
+      <span class="streak-label">Day Streak</span>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">Menu</div>
+      <div class="nav-item active" onclick="showScreen('home')">
+        <span class="nav-icon">🏠</span><span>Home</span>
+      </div>
+      <div class="nav-item" onclick="showScreen('courses')">
+        <span class="nav-icon">📚</span><span>Courses</span>
+      </div>
+      <div class="nav-item" onclick="showScreen('home')">
+        <span class="nav-icon">🏆</span><span>Achievements</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">Courses</div>
+    </div>
+    <div class="course-list" id="courseList"></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- HOME SCREEN -->
+    <div class="screen active" id="screen-home">
+      <div class="home-hero">
+        <div class="home-greeting">Welcome back, Coder!</div>
+        <div class="home-title">Learn <span>Roblox Lua</span><br>the fun way 🚀</div>
+        <div class="home-sub">Master scripting in Roblox Studio with bite-sized interactive lessons. Build real games while you learn!</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" id="statLessons">0</div>
+          <div class="stat-label">Lessons Done</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statXP">0</div>
+          <div class="stat-label">Total XP</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statCourses">0</div>
+          <div class="stat-label">Courses Started</div>
+        </div>
+      </div>
+
+      <div class="courses-grid">
+        <div class="section-title">All Courses</div>
+        <div class="grid" id="homeGrid"></div>
+      </div>
+    </div>
+
+    <!-- COURSE SCREEN (lesson list) -->
+    <div class="screen" id="screen-courses">
+      <div id="courseDetailContent"></div>
+    </div>
+
+    <!-- LESSON SCREEN -->
+    <div class="screen" id="screen-lesson">
+      <div class="lesson-header">
+        <button class="back-btn" onclick="showCourse(currentCourseId)">← Back</button>
+        <div class="lesson-progress-track">
+          <div class="lesson-progress-fill" id="lessonProgressFill"></div>
+        </div>
+        <div class="lesson-step-count" id="lessonStepCount">Step 1 / 1</div>
+      </div>
+      <div class="lesson-body">
+        <div class="lesson-panel" id="lessonPanel"></div>
+        <div class="lesson-list-panel">
+          <div class="lesson-list-title">Lessons</div>
+          <div id="lessonSidebar"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Celebration Modal -->
+<div class="celebrate" id="celebrateModal">
+  <div class="celebrate-card">
+    <span class="celebrate-emoji" id="celebrateEmoji">🎉</span>
+    <div class="celebrate-title" id="celebrateTitle">Lesson Complete!</div>
+    <div class="celebrate-sub" id="celebrateSub">You're making great progress!</div>
+    <div class="celebrate-xp" id="celebrateXP">+20 XP</div>
+    <button class="cta-btn" id="celebrateBtn" onclick="closeCelebrate()">Continue →</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const courses = [
+  {
+    id: 'basics',
+    name: 'Lua Basics',
+    emoji: '🌱',
+    desc: 'Learn variables, data types, and your first scripts in Roblox Lua.',
+    colorClass: 'c1',
+    color: '#06D6A0',
+    lessons: [
+      {
+        id: 'intro',
+        name: 'What is Lua?',
+        type: 'learn',
+        xp: 10,
+        steps: [
+          {
+            type: 'learn',
+            title: 'What is Lua?',
+            content: `<p class="lesson-text"><strong>Lua</strong> is a lightweight, fast programming language used by Roblox to power all game scripts. When you want to make a door open, a coin spin, or a player take damage — you use <code>Lua</code>!</p>`,
+            extra: `<div class="tip-box"><span class="tip-icon">💡</span><div class="tip-text">Roblox uses a modified version of Lua 5.1 called <strong>Luau</strong>. It adds type checking and performance improvements!</div></div>`,
+          },
+          {
+            type: 'learn',
+            title: 'Your First Script',
+            content: `<p class="lesson-text">In Roblox Studio, scripts live inside <code>ServerScriptService</code>, <code>LocalScript</code> containers, or parts. The most basic thing a script can do is <strong>print</strong> a message.</p>`,
+            code: {
+              lines: [
+                { text: '-- This is a comment (Roblox ignores it)', cls: 'cm' },
+                { text: 'print(<span class="str">"Hello, Roblox!"</span>)', cls: '' },
+              ]
+            },
+            extra: `<div class="tip-box"><span class="tip-icon">🖥️</span><div class="tip-text">Open the <strong>Output</strong> window in Roblox Studio (View → Output) to see your printed messages!</div></div>`,
+          },
+          {
+            type: 'quiz',
+            title: 'Quick Check!',
+            question: 'Where do you see the output of <code>print()</code> in Roblox Studio?',
+            options: ['In the game viewport', 'In the Output window', 'In a dialog box', 'In the Explorer panel'],
+            correct: 1,
+            explanation: '✅ The <strong>Output window</strong> shows all print() messages and errors. Go to View → Output to open it!'
+          }
+        ]
+      },
+      {
+        id: 'variables',
+        name: 'Variables',
+        type: 'code',
+        xp: 20,
+        steps: [
+          {
+            type: 'learn',
+            title: 'Variables Store Data',
+            content: `<p class="lesson-text">A <strong>variable</strong> is like a labeled box that stores a value. In Lua, you create variables with the <code>local</code> keyword.</p>`,
+            code: {
+              lines: [
+                { text: '<span class="kw">local</span> <span class="var">playerName</span> = <span class="str">"Alex"</span>', cls: '' },
+                { text: '<span class="kw">local</span> <span class="var">score</span> = <span class="num">0</span>', cls: '' },
+                { text: '<span class="kw">local</span> <span class="var">isAlive</span> = <span class="kw">true</span>', cls: '' },
+                { text: '', cls: '' },
+                { text: '<span class="fn">print</span>(<span class="var">playerName</span>) <span class="cm">-- Output: Alex</span>', cls: '' },
+              ]
+            },
+            extra: `<div class="tip-box"><span class="tip-icon">💡</span><div class="tip-text">Always use <code>local</code> for your variables! Global variables can cause bugs and slow down your game.</div></div>`,
+          },
+          {
+            type: 'fill',
+            title: 'Fill in the Blank!',
+            prompt: 'Create a variable called <strong>lives</strong> with the value <strong>3</strong>:',
+            before: '<span class="kw">local</span> lives ',
+            blank: '=',
+            after: ' <span class="num">3</span>',
+            hint: '=',
+            explanation: '✅ The <code>=</code> sign assigns a value to a variable!'
+          },
+          {
+            type: 'quiz',
+            title: 'Variable Types',
+            question: 'Which keyword should you use when creating a variable in Lua?',
+            options: ['var', 'let', 'local', 'dim'],
+            correct: 2,
+            explanation: '✅ <code>local</code> is the correct keyword in Lua! Using local limits the variable to the current scope, which is best practice.'
+          }
+        ]
+      },
+      {
+        id: 'datatypes',
+        name: 'Data Types',
+        type: 'learn',
+        xp: 15,
+        steps: [
+          {
+            type: 'learn',
+            title: 'Types of Data',
+            content: `<p class="lesson-text">Lua has several <strong>data types</strong>. The most common ones you'll use in Roblox are:</p>
+            <ul style="margin-top:12px;padding-left:20px;line-height:2;font-size:15px;font-weight:600;color:#C8C8EE">
+              <li><code>string</code> — text like <code>"Hello"</code></li>
+              <li><code>number</code> — numbers like <code>42</code> or <code>3.14</code></li>
+              <li><code>boolean</code> — <code>true</code> or <code>false</code></li>
+              <li><code>nil</code> — means "no value"</li>
+            </ul>`,
+          },
+          {
+            type: 'quiz',
+            title: 'Data Type Quiz',
+            question: 'What data type is <code>"Hello World"</code>?',
+            options: ['number', 'boolean', 'string', 'nil'],
+            correct: 2,
+            explanation: '✅ Text surrounded by quotes is a <strong>string</strong> data type!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'studio',
+    name: 'Roblox Studio',
+    emoji: '🏗️',
+    desc: 'Navigate Studio like a pro. Learn the Explorer, Properties, and key tools.',
+    colorClass: 'c2',
+    color: '#118AB2',
+    lessons: [
+      {
+        id: 'explorer',
+        name: 'The Explorer Panel',
+        type: 'learn',
+        xp: 10,
+        steps: [
+          {
+            type: 'learn',
+            title: 'Explorer Panel',
+            content: `<p class="lesson-text">The <strong>Explorer</strong> panel is like a file tree for your Roblox game. Every object in your game — parts, scripts, models — lives here in a hierarchy.</p>`,
+            extra: `<div class="tip-box"><span class="tip-icon">🔍</span><div class="tip-text">Open Explorer with <strong>View → Explorer</strong> or press <strong>Alt+X</strong> on Windows.</div></div>`,
+          },
+          {
+            type: 'learn',
+            title: 'Key Services',
+            content: `<p class="lesson-text">Some important containers in the Explorer:</p>
+            <ul style="margin-top:12px;padding-left:20px;line-height:2;font-size:15px;font-weight:600;color:#C8C8EE">
+              <li><code>Workspace</code> — everything you can see in the game world</li>
+              <li><code>ServerScriptService</code> — server-side scripts</li>
+              <li><code>StarterPlayerScripts</code> — scripts that run for each player</li>
+              <li><code>ReplicatedStorage</code> — shared data between server & client</li>
+            </ul>`,
+          },
+          {
+            type: 'quiz',
+            title: 'Explorer Quiz',
+            question: 'Where should you put server-side scripts that control game logic?',
+            options: ['Workspace', 'ServerScriptService', 'StarterGui', 'Lighting'],
+            correct: 1,
+            explanation: '✅ <strong>ServerScriptService</strong> is where server-side Scripts go. They run on the server and control game logic!'
+          }
+        ]
+      },
+      {
+        id: 'properties',
+        name: 'Properties Panel',
+        type: 'learn',
+        xp: 10,
+        steps: [
+          {
+            type: 'learn',
+            title: 'Properties Panel',
+            content: `<p class="lesson-text">The <strong>Properties</strong> panel shows all the attributes of a selected object. Click any part in the viewport or Explorer to see its properties.</p>`,
+            extra: `<div class="tip-box"><span class="tip-icon">⚙️</span><div class="tip-text">You can edit properties like <code>BrickColor</code>, <code>Size</code>, <code>Position</code>, and <code>Anchored</code> directly in the Properties panel — no scripting needed!</div></div>`,
+          },
+          {
+            type: 'quiz',
+            title: 'Properties Quiz',
+            question: 'What property do you toggle to prevent a Part from falling due to gravity?',
+            options: ['Locked', 'Anchored', 'CanCollide', 'Visible'],
+            correct: 1,
+            explanation: '✅ <strong>Anchored</strong> prevents physics from affecting a part. Turn it on to make a part stay in place!'
+          }
+        ]
+      },
+      {
+        id: 'parts',
+        name: 'Working with Parts',
+        type: 'code',
+        xp: 20,
+        steps: [
+          {
+            type: 'learn',
+            title: 'Parts are Building Blocks',
+            content: `<p class="lesson-text"><strong>Parts</strong> are the basic 3D building blocks in Roblox. You can insert them with the Model tab, and then move/resize/rotate them with the tools in the toolbar.</p>`,
+            code: {
+              lines: [
+                { text: '<span class="cm">-- Reference a Part via script</span>', cls: '' },
+                { text: '<span class="kw">local</span> <span class="var">part</span> = <span class="fn">game</span>.<span class="prop">Workspace</span>.<span class="prop">MyPart</span>', cls: '' },
+                { text: '', cls: '' },
+                { text: '<span class="cm">-- Change its color</span>', cls: '' },
+                { text: '<span class="var">part</span>.<span class="prop">BrickColor</span> = <span class="fn">BrickColor</span>.<span class="fn">new</span>(<span class="str">"Bright red"</span>)', cls: '' },
+                { text: '', cls: '' },
+                { text: '<span class="cm">-- Make it transparent</span>', cls: '' },
+                { text: '<span class="var">part</span>.<span class="prop">Transparency</span> = <span class="num">0.5</span>', cls: '' },
+              ]
+            }
+          },
+          {
+            type: 'quiz',
+            title: 'Parts Quiz',
+            question: 'What value makes a part completely invisible?',
+            options: ['Transparency = 0', 'Transparency = 1', 'Visible = false', 'Opacity = 0'],
+            correct: 1,
+            explanation: '✅ <code>Transparency = 1</code> makes a part completely invisible. 0 is fully opaque, 1 is fully transparent!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'scripting',
+    name: 'Scripting Fundamentals',
+    emoji: '⚡',
+    desc: 'Master functions, events, loops, and conditionals to bring your game to life.',
+    colorClass: 'c3',
+    color: '#FF6B35',
+    lessons: [
+      {
+        id: 'functions',
+        name: 'Functions',
+        type: 'code',
+        xp: 25,
+        steps: [
+          {
+            type: 'learn',
+            title: 'What is a Function?',
+            content: `<p class="lesson-text">A <strong>function</strong> is a reusable block of code. Instead of writing the same code over and over, you write it once inside a function and call it whenever needed.</p>`,
+            code: {
+              lines: [
+                { text: '<span class="kw">local function</span> <span class="fn">greetPlayer</span>(<span class="var">name</span>)', cls: '' },
+                { text: '    <span class="fn">print</span>(<span class="str">"Welcome, "</span> .. <span class="var">name</span> .. <span class="str">"!"</span>)', cls: '' },
+                { text: '<span class="kw">end</span>', cls: '' },
+                { text: '', cls: '' },
+                { text: '<span class="fn">greetPlayer</span>(<span class="str">"Alex"</span>)  <span class="cm">-- Welcome, Alex!</span>', cls: '' },
+                { text: '<span class="fn">greetPlayer</span>(<span class="str">"Sam"</span>)   <span class="cm">-- Welcome, Sam!</span>', cls: '' },
+              ]
+            },
+            extra: `<div class="tip-box"><span class="tip-icon">💡</span><div class="tip-text">The <code>..</code> operator in Lua is used to <strong>concatenate</strong> (join together) strings!</div></div>`,
+          },
+          {
+            type: 'fill',
+            title: 'Complete the Function!',
+            prompt: 'Complete the function definition keyword:',
+            before: '<span class="kw">local</span> ',
+            blank: 'function',
+            after: ' <span class="fn">dealDamage</span>(<span class="var">amount</span>)\n    <span class="fn">print</span>(amount)\n<span class="kw">end</span>',
+            hint: 'function',
+            explanation: '✅ Use the <code>function</code> keyword to define a function!'
+          },
+          {
+            type: 'quiz',
+            title: 'Functions Quiz',
+            question: 'What does the <code>..</code> operator do in Lua?',
+            options: ['Adds two numbers', 'Joins two strings together', 'Creates a comment', 'Compares two values'],
+            correct: 1,
+            explanation: '✅ <code>..</code> is the <strong>string concatenation</strong> operator — it joins strings together!'
+          }
+        ]
+      },
+      {
+        id: 'events',
+        name: 'Events & Connections',
+        type: 'code',
+        xp: 30,
+        steps: [
+          {
+            type: 'learn',
+            title: 'Events in Roblox',
+            content: `<p class="lesson-text"><strong>Events</strong> let your code <em>react</em> to things happening in the game — like a player touching a part or clicking a button. You <strong>connect</strong> a function to an event.</p>`,
+            code: {
+              lines: [
+                { text: '<span class="kw">local</span> <span class="var">part</span> = <span class="fn">game</span>.<span class="prop">Workspace</span>.<span class="prop">KillBrick</span>', cls: '' },
+                { text: '', cls: '' },
+                { text: '<span class="cm">-- Fire when a player touches the part</span>', cls: '' },
+                { text: '<span class="var">part</span>.<span class="prop">Touched</span>:<span class="fn">Connect</span>(<span class="kw">function</span>(<span class="var">hit</span>)', cls: '' },
+                { text: '    <span class="fn">print</span>(<span class="var">hit</span>.<span class="prop">Name</span> .. <span class="str">" touched the brick!"</span>)', cls: '' },
+                { text: '<span class="kw">end</span>)', cls: '' },
+              ]
+            },
+          },
+          {
+            type: 'quiz',
+            title: 'Events Quiz',
+            question: 'Which method do you use to listen to a Roblox event?',
+            options: [':Listen()', ':On()', ':Connect()', ':Subscribe()'],
+            correct: 2,
+            explanation: '✅ <code>:Connect()</code> is the method used to connect a function to a Roblox event!'
+          }
+        ]
+      },
+      {
+        id: 'loops',
+        name: 'Loops',
+        type: 'code',
+        xp: 25,
+        steps: [
+          {
+            type: 'learn',
+            title: 'For Loops',
+            content: `<p class="lesson-text">A <strong>for loop</strong> repeats code a set number of times. Perfect for spawning multiple enemies or giving coins over time.</p>`,
+            code: {
+              lines: [
+                { text: '<span class="cm">-- Count from 1 to 5</span>', cls: '' },
+                { text: '<span class="kw">for</span> <span class="var">i</span> = <span class="num">1</span>, <span class="num">5</span> <span class="kw">do</span>', cls: '' },
+                { text: '    <span class="fn">print</span>(<span class="str">"Round: "</span> .. <span class="var">i</span>)', cls: '' },
+                { text: '<span class="kw">end</span>', cls: '' },
+                { text: '', cls: '' },
+                { text: '<span class="cm">-- While loop (runs while condition is true)</span>', cls: '' },
+                { text: '<span class="kw">local</span> <span class="var">health</span> = <span class="num">100</span>', cls: '' },
+                { text: '<span class="kw">while</span> <span class="var">health</span> > <span class="num">0</span> <span class="kw">do</span>', cls: '' },
+                { text: '    <span class="var">health</span> = <span class="var">health</span> - <span class="num">10</span>', cls: '' },
+                { text: '<span class="kw">end</span>', cls: '' },
+              ]
+            },
+          },
+          {
+            type: 'quiz',
+            title: 'Loops Quiz',
+            question: 'How many times will this loop run? <code>for i = 1, 3 do</code>',
+            options: ['1 time', '2 times', '3 times', '4 times'],
+            correct: 2,
+            explanation: '✅ <code>for i = 1, 3</code> runs 3 times, with i being 1, 2, and 3!'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'game',
+    name: 'Making Your First Game',
+    emoji: '🎯',
+    desc: 'Put it all together — build a working game with player mechanics!',
+    colorClass: 'c4',
+    color: '#FFD23F',
+    locked: true,
+    lessons: []
+  },
+  {
+    id: 'advanced',
+    name: 'Advanced Scripting',
+    emoji: '🔥',
+    desc: 'RemoteEvents, modules, datastores, and pro patterns.',
+    colorClass: 'c5',
+    color: '#7B2FBE',
+    locked: true,
+    lessons: []
+  }
+];
+
+// ===== STATE =====
+let xp = 0;
+let completedLessons = new Set();
+let currentCourseId = null;
+let currentLessonIdx = 0;
+let currentStepIdx = 0;
+let currentLesson = null;
+
+// ===== RENDER =====
+function renderSidebarCourses() {
+  const el = document.getElementById('courseList');
+  el.innerHTML = courses.map(c => `
+    <div class="course-item ${c.locked ? 'locked' : ''} ${currentCourseId === c.id ? 'active' : ''}"
+      onclick="${c.locked ? '' : `showCourse('${c.id}')`}">
+      <div class="course-dot" style="background:${c.color}"></div>
+      <span>${c.emoji} ${c.name}</span>
+      ${!c.locked ? `<span class="course-progress-text">${getCourseProgress(c)}%</span>` : '<span class="course-progress-text">🔒</span>'}
+    </div>
+  `).join('');
+}
+
+function getCourseProgress(course) {
+  if (!course.lessons.length) return 0;
+  const done = course.lessons.filter(l => completedLessons.has(course.id + '_' + l.id)).length;
+  return Math.round((done / course.lessons.length) * 100);
+}
+
+function renderHomeGrid() {
+  const el = document.getElementById('homeGrid');
+  el.innerHTML = courses.map(c => {
+    const prog = getCourseProgress(c);
+    return `<div class="course-card ${c.colorClass} ${c.locked ? 'locked-card' : ''}" onclick="${c.locked ? '' : `showCourse('${c.id}')`}">
+      <div class="course-emoji">${c.emoji}</div>
+      <div class="course-name">${c.name}</div>
+      <div class="course-desc">${c.desc}</div>
+      <div class="course-meta">
+        <span class="course-lessons">📖 ${c.lessons.length} lessons</span>
+        <span class="course-badge ${c.locked ? 'badge-locked' : 'badge-free'}">${c.locked ? '🔒 Locked' : '✓ Free'}</span>
+      </div>
+      ${!c.locked ? `<div class="card-progress">
+        <div style="font-size:11px;font-weight:700;color:var(--muted)">${prog}% complete</div>
+        <div class="card-progress-bar"><div class="card-progress-fill" style="width:${prog}%"></div></div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('statLessons').textContent = completedLessons.size;
+  document.getElementById('statXP').textContent = xp;
+  document.getElementById('statCourses').textContent = courses.filter(c => !c.locked && getCourseProgress(c) > 0).length;
+  document.getElementById('xpVal').textContent = `${xp} / 200`;
+  document.getElementById('xpFill').style.width = Math.min((xp / 200) * 100, 100) + '%';
+}
+
+// ===== SCREENS =====
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  if (name === 'home') document.querySelectorAll('.nav-item')[0].classList.add('active');
+  if (name === 'courses') document.querySelectorAll('.nav-item')[1].classList.add('active');
+  renderHomeGrid();
+  renderSidebarCourses();
+  updateStats();
+}
+
+function showCourse(courseId) {
+  currentCourseId = courseId;
+  const course = courses.find(c => c.id === courseId);
+  const screen = document.getElementById('screen-courses');
+
+  screen.innerHTML = `
+    <div class="course-hero">
+      <div class="course-hero-emoji">${course.emoji}</div>
+      <div class="course-hero-name">${course.name}</div>
+      <div class="course-hero-desc">${course.desc}</div>
+      <button class="start-btn" onclick="startLesson('${courseId}', 0)">
+        ${getCourseProgress(course) > 0 ? '▶ Continue' : '🚀 Start Course'}
+      </button>
+    </div>
+    <div class="lessons-list-full">
+      <div class="section-title">Lessons</div>
+      ${course.lessons.map((l, i) => {
+        const done = completedLessons.has(courseId + '_' + l.id);
+        return `<div class="lesson-row ${done ? 'done-row' : ''}" onclick="startLesson('${courseId}', ${i})">
+          <div class="lesson-row-num">${done ? '✓' : i + 1}</div>
+          <div class="lesson-row-info">
+            <div class="lesson-row-name">${l.name}</div>
+            <div class="lesson-row-type">${l.type === 'learn' ? '📖 Learn' : l.type === 'code' ? '💻 Code' : '❓ Quiz'} · ${l.steps.length} steps</div>
+          </div>
+          <div class="lesson-xp">+${l.xp} XP</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  screen.classList.add('active');
+  renderSidebarCourses();
+}
+
+function startLesson(courseId, lessonIdx) {
+  currentCourseId = courseId;
+  currentLessonIdx = lessonIdx;
+  currentStepIdx = 0;
+  const course = courses.find(c => c.id === courseId);
+  currentLesson = course.lessons[lessonIdx];
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-lesson').classList.add('active');
+
+  renderLessonSidebar(course, lessonIdx);
+  renderStep();
+}
+
+function renderLessonSidebar(course, activeLessonIdx) {
+  const el = document.getElementById('lessonSidebar');
+  el.innerHTML = course.lessons.map((l, i) => {
+    const done = completedLessons.has(course.id + '_' + l.id);
+    return `<div class="lesson-list-item ${i === activeLessonIdx ? 'active' : ''} ${done ? 'done' : ''}"
+      onclick="startLesson('${course.id}', ${i})">
+      <div class="lesson-num">${done ? '✓' : i + 1}</div>
+      <span>${l.name}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderStep() {
+  const steps = currentLesson.steps;
+  const step = steps[currentStepIdx];
+  const total = steps.length;
+
+  document.getElementById('lessonProgressFill').style.width = ((currentStepIdx / total) * 100) + '%';
+  document.getElementById('lessonStepCount').textContent = `Step ${currentStepIdx + 1} / ${total}`;
+
+  const panel = document.getElementById('lessonPanel');
+  panel.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'slide-up';
+
+  let html = `
+    <div class="lesson-type-badge ${step.type === 'learn' ? 'type-learn' : step.type === 'quiz' ? 'type-quiz' : 'type-code'}">
+      ${step.type === 'learn' ? '📖 Learn' : step.type === 'quiz' ? '❓ Quiz' : step.type === 'fill' ? '✏️ Fill In' : '💻 Code'}
+    </div>
+    <div class="lesson-title-big">${step.title}</div>
+  `;
+
+  if (step.content) html += step.content;
+
+  if (step.code) {
+    html += `<div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><div class="code-dot dot-r"></div><div class="code-dot dot-y"></div><div class="code-dot dot-g"></div></div>
+        <div class="code-lang">Lua</div>
+      </div>
+      <div class="code-content">${step.code.lines.map(l => `<div>${l.text || '&nbsp;'}</div>`).join('')}</div>
+    </div>`;
+  }
+
+  if (step.extra) html += step.extra;
+
+  if (step.type === 'quiz') {
+    html += `<div class="fill-area">
+      <div class="fill-prompt">${step.question}</div>
+      <div class="options-grid" id="optionGrid">
+        ${step.options.map((o, i) => `<button class="option-btn" onclick="checkAnswer(${i}, ${step.correct}, '${step.explanation.replace(/'/g, "\\'")}')">${o}</button>`).join('')}
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>`;
+  }
+
+  if (step.type === 'fill') {
+    html += `<div class="fill-area">
+      <div class="fill-prompt">${step.prompt}</div>
+      <div class="fill-code">${step.before}<input class="fill-blank" id="fillInput" placeholder="???" value="" autocomplete="off" spellcheck="false">${step.after}</div>
+      <div class="feedback" id="feedback"></div>
+      <button class="cta-btn" id="checkFillBtn" onclick="checkFill('${step.hint}', '${step.explanation.replace(/'/g, "\\'")}')">Check ✓</button>
+    </div>`;
+  }
+
+  const isLast = currentStepIdx === total - 1;
+
+  if (step.type === 'learn') {
+    html += `<button class="cta-btn" onclick="nextStep()">${isLast ? '🎉 Complete Lesson' : 'Continue →'}</button>`;
+  }
+
+  wrap.innerHTML = html;
+  panel.appendChild(wrap);
+}
+
+function checkAnswer(chosen, correct, explanation) {
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((b, i) => {
+    b.classList.add('disabled');
+    if (i === correct) b.classList.add('correct');
+    else if (i === chosen) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.innerHTML = explanation;
+  fb.className = 'feedback show ' + (chosen === correct ? 'success' : 'error');
+
+  if (chosen === correct) {
+    setTimeout(() => nextStep(), 1400);
+  } else {
+    setTimeout(() => {
+      btns.forEach(b => { b.classList.remove('disabled', 'wrong', 'correct'); });
+      fb.className = 'feedback';
+    }, 1500);
+  }
+}
+
+function checkFill(hint, explanation) {
+  const val = document.getElementById('fillInput').value.trim().toLowerCase();
+  const fb = document.getElementById('feedback');
+  const btn = document.getElementById('checkFillBtn');
+
+  if (val === hint.toLowerCase()) {
+    fb.innerHTML = explanation;
+    fb.className = 'feedback show success';
+    btn.disabled = true;
+    setTimeout(() => nextStep(), 1400);
+  } else {
+    fb.innerHTML = `❌ Not quite! Hint: try <code>${hint}</code>`;
+    fb.className = 'feedback show error';
+    setTimeout(() => { fb.className = 'feedback'; }, 1600);
+  }
+}
+
+function nextStep() {
+  const total = currentLesson.steps.length;
+  if (currentStepIdx < total - 1) {
+    currentStepIdx++;
+    renderStep();
+    document.getElementById('lessonPanel').scrollTop = 0;
+  } else {
+    completeLesson();
+  }
+}
+
+function completeLesson() {
+  const key = currentCourseId + '_' + currentLesson.id;
+  const isNew = !completedLessons.has(key);
+  completedLessons.add(key);
+
+  if (isNew) {
+    xp += currentLesson.xp;
+    updateStats();
+  }
+
+  document.getElementById('lessonProgressFill').style.width = '100%';
+
+  const emojis = ['🎉', '🚀', '⭐', '🏆', '🔥', '💪'];
+  const msgs = ['Amazing job!', "You're on fire!", 'Keep it up!', 'Brilliant work!'];
+  document.getElementById('celebrateEmoji').textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  document.getElementById('celebrateTitle').textContent = `${currentLesson.name} Complete!`;
+  document.getElementById('celebrateSub').textContent = msgs[Math.floor(Math.random() * msgs.length)];
+  document.getElementById('celebrateXP').textContent = isNew ? `+${currentLesson.xp} XP` : 'Already completed ✓';
+
+  document.getElementById('celebrateBtn').onclick = closeCelebrate;
+  document.getElementById('celebrateModal').classList.add('show');
+  spawnConfetti();
+}
+
+function closeCelebrate() {
+  document.getElementById('celebrateModal').classList.remove('show');
+  showCourse(currentCourseId);
+  renderSidebarCourses();
+}
+
+function spawnConfetti() {
+  const colors = ['#FF4757','#FFD23F','#06D6A0','#FF6B35','#7B2FBE','#118AB2'];
+  for (let i = 0; i < 40; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      animation-duration: ${1 + Math.random() * 1.5}s;
+      animation-delay: ${Math.random() * 0.5}s;
+      transform: rotate(${Math.random() * 360}deg);
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+    `;
+    document.body.appendChild(piece);
+    piece.addEventListener('animationend', () => piece.remove());
+  }
+}
+
+// ===== INIT =====
+renderHomeGrid();
+renderSidebarCourses();
+updateStats();
+</script>
+</body>
+</html>
